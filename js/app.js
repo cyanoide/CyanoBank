@@ -1,6 +1,5 @@
-import { h, segmented } from './ui.js';
-import { SPACES } from './config.js';
-import { state, onRender, reload, setSpace } from './state.js';
+import { h } from './ui.js';
+import { state, onRender, reload } from './state.js';
 import { home, calendar, operations, subscriptions } from './views.js';
 import { settings } from './settings.js';
 import { addMenu } from './forms.js';
@@ -35,7 +34,6 @@ function render() {
 
   document.getElementById('top').replaceChildren(
     h('h1', {}, title),
-    segmented(Object.entries(SPACES).map(([k, s]) => [k, s.label]), state.space, setSpace),
     h('a', { class: `status ${state.user ? 'online' : ''}`, href: '#reglages' }, state.user ? 'Synchronisé' : 'Sur cet appareil'));
 
   document.getElementById('view').replaceChildren(

@@ -1,7 +1,6 @@
 // Réglages (administration) : connexion Supabase, logos, sauvegarde.
 import { h, toast, download, uid, fmtDate } from './ui.js';
 import { icon, iconBank } from './icons.js';
-import { SPACES } from './config.js';
 import { today } from './dates.js';
 import * as store from './store.js';
 import { state, reload } from './state.js';
@@ -19,20 +18,19 @@ const frError = e => ERRORS.find(([re]) => re.test(e.message))?.[1] || e.message
 const guard = async fn => { try { await fn(); } catch (e) { toast(frError(e)); } };
 
 function account() {
-  const space = state.space, { label } = SPACES[space];
-  const c = store.client(space);
+  const c = store.client();
   if (!c) return h('div', { class: 'card' }, h('p', {}, 'Supabase est injoignable (hors ligne ?). Les données restent sur cet appareil.'));
 
   if (state.user) {
-    const local = store.readLocal(space);
+    const local = store.readLocal();
     const pending = store.TABLES.reduce((n, t) => n + local[t].length, 0);
     return h('div', { class: 'card' },
-      h('p', {}, `Connecté à Supabase ${label} avec ${state.user.email}.`),
+      h('p', {}, `Connecté à Supabase avec ${state.user.email}.`),
       pending > 0 && h('button', {
         class: 'primary',
         onclick: () => guard(async () => {
-          for (const t of ['icons', 'transactions', 'subscriptions']) await store.save(space, t, local[t]);
-          store.clearLocal(space);
+          for (const t of ['icons', 'transactions', 'subscriptions']) await store.save(t, local[t]);
+          store.clearLocal();
           await reload();
           toast('Données envoyées');
         }),
@@ -49,12 +47,12 @@ function account() {
     if (error) throw error;
     if (!data.session) return toast('Compte créé : confirmez l’e-mail reçu, puis connectez-vous.');
     await reload();
-    toast(`Connecté à ${label}`);
+    toast('Connecté');
   });
   return h('form', { class: 'card', onsubmit: e => { e.preventDefault(); auth(false); } },
-    h('p', {}, `Non connecté : les données de l’espace ${label} restent dans ce navigateur.`),
+    h('p', {}, 'Non connecté : les données restent dans ce navigateur.'),
     email, password,
-    h('button', { class: 'primary', type: 'submit' }, `Se connecter à ${label}`),
+    h('button', { class: 'primary', type: 'submit' }, 'Se connecter'),
     h('button', { class: 'secondary', type: 'button', onclick: () => auth(true) }, 'Créer un compte'));
 }
 
@@ -78,12 +76,11 @@ async function toLogo(file) {
 }
 
 async function addLogos(files) {
-  const space = state.space;
   const images = [...files].filter(f => f.type.startsWith('image/'));
   if (!images.length) return toast('Déposez des images (PNG, JPG, SVG, WebP).');
   const rows = [];
   for (const f of images) rows.push({ id: uid(), name: f.name.replace(/\.[^.]+$/, '').slice(0, 60), data: await toLogo(f) });
-  await store.save(space, 'icons', rows);
+  await store.save('icons', rows);
   await reload();
   toast(`${rows.length} logo(s) ajouté(s)`);
 }
@@ -100,7 +97,7 @@ function logos() {
   return h('div', { class: 'card' }, input, drop,
     state.data.icons.length > 0 && h('div', { class: 'icon-grid' }, state.data.icons.map(i => h('button', {
       type: 'button', title: `Supprimer ${i.name}`,
-      onclick: () => confirm(`Supprimer le logo « ${i.name} » ?`) && guard(async () => { await store.remove(state.space, 'icons', i.id); await reload(); }),
+      onclick: () => confirm(`Supprimer le logo « ${i.name} » ?`) && guard(async () => { await store.remove('icons', i.id); await reload(); }),
     }, icon(`c:${i.id}`, null, 48), h('small', {}, `${i.name} ✕`)))));
 }
 
@@ -111,7 +108,6 @@ const csvCell = v => {
 };
 
 function backup() {
-  const { space } = state;
   const input = h('input', {
     type: 'file', accept: '.json,application/json', hidden: true,
     onchange: e => guard(async () => {
@@ -121,8 +117,8 @@ function backup() {
       let data;
       try { data = JSON.parse(await file.text()); } catch { throw new Error('Fichier JSON illisible.'); }
       if (data.app !== 'cyanobank') throw new Error('Ce fichier n’est pas une sauvegarde CyanoBank.');
-      if (!confirm(`Importer dans l’espace ${SPACES[space].label} ?`)) return;
-      for (const t of ['icons', 'transactions', 'subscriptions']) await store.save(space, t, data[t] || []);
+      if (!confirm('Importer cette sauvegarde ?')) return;
+      for (const t of ['icons', 'transactions', 'subscriptions']) await store.save(t, data[t] || []);
       await reload();
       toast('Sauvegarde importée');
     }),
@@ -130,11 +126,11 @@ function backup() {
   return h('div', { class: 'card' }, input,
     h('button', {
       class: 'secondary',
-      onclick: () => download(`cyanobank-${space}-${today()}.json`, JSON.stringify({ app: 'cyanobank', ...state.data }, null, 2), 'application/json'),
+      onclick: () => download(`cyanobank-${today()}.json`, JSON.stringify({ app: 'cyanobank', ...state.data }, null, 2), 'application/json'),
     }, 'Exporter la sauvegarde (JSON)'),
     h('button', {
       class: 'secondary',
-      onclick: () => download(`cyanobank-${space}-operations.csv`, '﻿' + [['Date', 'Type', 'Nom', 'Catégorie', 'Montant', 'Note'],
+      onclick: () => download('cyanobank-operations.csv', '﻿' + [['Date', 'Type', 'Nom', 'Catégorie', 'Montant', 'Note'],
         ...[...state.data.transactions].sort((a, b) => a.date.localeCompare(b.date))
           .map(t => [fmtDate(new Date(`${t.date}T00:00`), { dateStyle: 'short' }), t.kind === 'income' ? 'Entrée' : 'Dépense', t.title, t.category, String(t.amount).replace('.', ','), t.note])]
         .map(r => r.map(csvCell).join(';')).join('\r\n'), 'text/csv'),
@@ -144,7 +140,7 @@ function backup() {
 
 export function settings() {
   return [
-    h('h2', {}, `Compte ${SPACES[state.space].label}`),
+    h('h2', {}, 'Compte'),
     account(),
     h('h2', {}, 'Mes logos'),
     logos(),

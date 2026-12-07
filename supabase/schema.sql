@@ -1,4 +1,4 @@
--- CyanoBank : à appliquer sur chaque projet Supabase (Perso et BAMASIA).
+-- CyanoBank : à appliquer sur le projet Supabase.
 -- Idempotent. Les tables sont préfixées pour cohabiter avec les autres applications.
 -- Sécurité : RLS, chaque utilisateur ne voit et ne modifie que ses propres lignes.
 

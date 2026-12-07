@@ -3,7 +3,7 @@ import { h, sheet, segmented, toast } from './ui.js';
 import { icon, pickIcon, CATEGORIES, COLORS, defaultColor } from './icons.js';
 import { CYCLES, today, addDays } from './dates.js';
 import * as store from './store.js';
-import { state, reload } from './state.js';
+import { reload } from './state.js';
 
 const field = (label, input) => h('label', { class: 'field' }, h('span', {}, label), input);
 
@@ -16,7 +16,6 @@ export const parseAmount = s => {
 export function editEntry(type, row = {}, defaults = {}) {
   const isNew = !row.id;
   const isSub = type === 'subscription';
-  const space = state.space;
   const v = { kind: 'expense', cycle: 'monthly', category: isSub ? 'Logiciels' : 'Autre', ...defaults, ...row };
   let chosenIcon = row.icon || null, chosenColor = row.color || null;
 
@@ -67,7 +66,7 @@ export function editEntry(type, row = {}, defaults = {}) {
       const out = isSub
         ? { ...base, name: nameInput.value.trim(), cycle: cycle.value, start_date: date.value, end_date: endDate.value || null }
         : { ...base, title: nameInput.value.trim(), date: date.value };
-      run(() => store.save(space, `${type}s`, out), 'Enregistré');
+      run(() => store.save(`${type}s`, out), 'Enregistré');
     };
 
     const form = h('form', { onsubmit: submit },
@@ -85,12 +84,12 @@ export function editEntry(type, row = {}, defaults = {}) {
       h('button', { class: 'primary', type: 'submit' }, isNew ? 'Ajouter' : 'Enregistrer'),
       !isNew && isSub && !(row.end_date && row.end_date < today()) && h('button', {
         class: 'secondary', type: 'button',
-        onclick: () => run(() => store.save(space, 'subscriptions', { ...row, end_date: addDays(today(), -1) < row.start_date ? row.start_date : addDays(today(), -1) }), 'Abonnement arrêté'),
+        onclick: () => run(() => store.save('subscriptions', { ...row, end_date: addDays(today(), -1) < row.start_date ? row.start_date : addDays(today(), -1) }), 'Abonnement arrêté'),
       }, 'Arrêter l’abonnement (garde l’historique)'),
       !isNew && h('button', {
         class: 'danger', type: 'button',
         onclick: () => confirm(isSub ? 'Supprimer cet abonnement et tout son historique ?' : 'Supprimer cette opération ?')
-          && run(() => store.remove(space, `${type}s`, row.id), 'Supprimé'),
+          && run(() => store.remove(`${type}s`, row.id), 'Supprimé'),
       }, 'Supprimer'));
     return form;
   });

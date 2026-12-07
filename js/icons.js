@@ -20,7 +20,7 @@ export const BRANDS = Object.entries({
 const MONOGRAMS = [
   ['D+', 'Disney+', '#113CCF'], ['dz', 'Deezer', '#A238FF'], ['free', 'Free', '#CD1E25'], ['SFR', 'SFR', '#E2001A'],
   ['byt', 'Bouygues Telecom', '#00467F'], ['EDF', 'EDF', '#FE5815'], ['lbc', 'Leboncoin', '#EC5A13'], ['V', 'Vinted', '#007782'],
-  ['C+', 'Canal+', '#1C1C1E'], ['G1', 'Google One', '#4285F4'], ['365', 'Microsoft 365', '#D83B01'], ['BAM', 'BAMASIA', '#0A84FF'],
+  ['C+', 'Canal+', '#1C1C1E'], ['G1', 'Google One', '#4285F4'], ['365', 'Microsoft 365', '#D83B01'],
 ].map(([txt, name, color]) => ({ ref: `t:${txt}`, name, color }));
 
 // nom:mots-clés (recherche en français)
