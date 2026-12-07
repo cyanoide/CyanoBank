@@ -3,6 +3,7 @@ import { state, onRender, reload } from './state.js';
 import { home, calendar, operations, subscriptions } from './views.js';
 import { settings } from './settings.js';
 import { addMenu } from './forms.js';
+import { loadRates } from './currency.js';
 
 const VIEWS = {
   resume: ['Résumé', 'chart-pie', home],
@@ -51,3 +52,4 @@ document.addEventListener('visibilitychange', () => {
 onRender(render);
 render();
 reload();
+loadRates().then(ok => ok && !document.querySelector('dialog[open]') && current() !== 'reglages' && render());

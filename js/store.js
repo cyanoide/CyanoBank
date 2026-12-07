@@ -52,7 +52,10 @@ export async function load() {
 
 /** Crée ou met à jour des lignes. */
 export async function save(table, rows) {
-  const list = [rows].flat().map(({ user_id, ...r }) => ({ ...r, id: r.id || uid(), created_at: r.created_at || new Date().toISOString() }));
+  const list = [rows].flat().map(({ user_id, ...r }) => ({
+    ...r, id: r.id || uid(), created_at: r.created_at || new Date().toISOString(),
+    ...(table !== 'icons' && { currency: r.currency || 'EUR' }), // anciennes lignes et sauvegardes : en euros
+  }));
   if (!list.length) return;
   if (await currentUser()) {
     check(await client().from(`cyanobank_${table}`).upsert(list));

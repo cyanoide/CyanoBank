@@ -41,6 +41,7 @@ const APPS = [
   ['TunnelBear VPN', `${STORE}Purple221/v4/1e/75/97/1e75974c-1f97-8f57-d219-2a24af3421d4/app-icon-regular-0-0-1x_U007emarketing-0-8-0-85-220.png/256x256bb.jpg`],
   ['China Telecom 中国电信', `${STORE}Purple211/v4/c4/96/6f/c4966fee-d805-077e-db34-947d34b1487f/AppIcon-0-0-1x_U007ephone-0-1-0-sRGB-85-220.png/256x256bb.jpg`],
   ['China Unicom 中国联通', `${STORE}Purple221/v4/e4/35/9c/e4359c01-dc63-4772-4134-443103cbdb21/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/256x256bb.jpg`],
+  ['Pokémon TCG Pocket', `${STORE}Purple221/v4/cc/36/be/cc36be7e-34a8-367e-5ebb-343175027e2a/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/256x256bb.jpg`],
 ].map(([name, ref]) => ({ ref, name }));
 const isStoreUrl = url => /^https:\/\/[a-z0-9-]+\.mzstatic\.com\/[\w\/.~%-]+$/i.test(url);
 
@@ -114,12 +115,13 @@ export function iconBank({ onPick, color }) {
   const draw = () => {
     if (tab === 'store') return store();
     ticket++;
-    const q = query.trim().toLowerCase();
-    const match = i => !q || i.name.toLowerCase().includes(q) || (!i.ref.startsWith('u:') && i.ref.includes(q));
+    const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(); // « pokemon » trouve « Pokémon »
+    const q = plain(query.trim());
+    const match = i => !q || plain(i.name).includes(q) || (!i.ref.startsWith('u:') && i.ref.includes(q));
     const mine = [...custom.values()].map(i => ({ ref: `c:${i.id}`, name: i.name }));
     const content = tab === 'mine' ? section('Mes logos', mine.filter(match))
       : tab === 'glyphs' ? section('Pictogrammes', GLYPHS.filter(match))
-      : [...section('VPN & télécom', APPS.filter(match)), ...BRANDS.flatMap(([g, l]) => section(g, l.filter(match))), ...section('Autres marques', MONOGRAMS.filter(match))];
+      : [...section('Applications', APPS.filter(match)), ...BRANDS.flatMap(([g, l]) => section(g, l.filter(match))), ...section('Autres marques', MONOGRAMS.filter(match))];
     show(content, tab === 'mine' ? 'Aucun logo importé. Ajoutez-en dans Réglages.' : 'Aucun résultat : essayez l’onglet App Store.');
   };
   draw();

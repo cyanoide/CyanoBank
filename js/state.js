@@ -2,6 +2,7 @@
 import * as store from './store.js';
 import { setCustomIcons } from './icons.js';
 import { toast } from './ui.js';
+import { setBaseCurrency } from './currency.js';
 
 const now = new Date();
 
@@ -26,6 +27,8 @@ export async function reload() {
     const data = await store.load();
     if (mine !== ticket) return; // un rechargement plus récent est en cours
     Object.assign(state, { user, data, error: null });
+    const preferred = user?.user_metadata?.cyanobank_currency; // suit le compte d'un appareil à l'autre
+    if (preferred) setBaseCurrency(preferred);
   } catch (e) {
     if (mine !== ticket) return;
     state.data = { transactions: [], subscriptions: [], icons: [] };

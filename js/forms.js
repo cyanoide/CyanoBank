@@ -2,13 +2,15 @@
 import { h, sheet, segmented, toast, isTouch } from './ui.js';
 import { icon, pickIcon, CATEGORIES, COLORS, defaultColor } from './icons.js';
 import { CYCLES, today, addDays } from './dates.js';
+import { CURRENCIES, baseCurrency, known } from './currency.js';
+import { dateField } from './datepicker.js';
 import * as store from './store.js';
 import { reload } from './state.js';
 
 const field = (label, input) => h('label', { class: 'field' }, h('span', {}, label), input);
 
 export const parseAmount = s => {
-  const n = Number(String(s).replace(/[\s€]/g, '').replace(',', '.'));
+  const n = Number(String(s).replace(/[\s€$¥]/g, '').replace(',', '.'));
   return Number.isFinite(n) && n >= 0 && n < 1e10 && String(s).trim() ? Math.round(n * 100) / 100 : null;
 };
 
@@ -34,8 +36,11 @@ export function editEntry(type, row = {}, defaults = {}) {
   drawPreview();
 
   const amount = h('input', { required: true, inputMode: 'decimal', class: 'amount', placeholder: '0,00', value: v.amount != null ? String(v.amount).replace('.', ',') : '' });
-  const date = h('input', { type: 'date', required: true, value: (isSub ? v.start_date : v.date) || today() });
-  const endDate = h('input', { type: 'date', value: v.end_date || '' });
+  let currency = row.id ? known(row.currency) : baseCurrency();
+  // Un abonnement en entrée, c'est un revenu récurrent (salaire…) : les libellés suivent.
+  const income = v.kind === 'income';
+  const date = dateField(isSub ? (income ? 'Premier versement' : 'Premier prélèvement') : 'Date', (isSub ? v.start_date : v.date) || today());
+  const endDate = isSub ? dateField('Fin (optionnel)', v.end_date || '', { optional: true }) : null;
   const category = h('select', { onchange: e => { v.category = e.target.value; drawPreview(); } },
     CATEGORIES.map(c => h('option', { value: c.name, selected: c.name === v.category }, c.name)));
   const cycle = h('select', {}, Object.entries(CYCLES).map(([k, c]) => h('option', { value: k, selected: k === v.cycle }, c.label)));
@@ -45,8 +50,9 @@ export function editEntry(type, row = {}, defaults = {}) {
     onclick: () => { chosenColor = c; drawPreview(); },
   })));
 
-  const noun = isSub ? 'abonnement' : v.kind === 'income' ? 'entrée' : 'dépense';
-  sheet(isNew ? (isSub ? 'Nouvel abonnement' : 'Nouvelle opération') : `Modifier : ${noun}`, close => {
+  const noun = isSub ? (income ? 'revenu récurrent' : 'abonnement') : income ? 'entrée' : 'dépense';
+  const newTitle = !isSub ? 'Nouvelle opération' : !income ? 'Nouvel abonnement' : v.category === 'Salaire' ? 'Salaire' : 'Revenu récurrent';
+  sheet(isNew ? newTitle : `Modifier : ${noun}`, close => {
     const run = async (fn, done) => {
       for (const b of form.querySelectorAll('button')) b.disabled = true;
       try { await fn(); close(); await reload(); toast(done); }
@@ -60,7 +66,7 @@ export function editEntry(type, row = {}, defaults = {}) {
       if (value === null) return toast('Montant invalide.');
       if (isSub && endDate.value && endDate.value < date.value) return toast('La fin doit être après le début.');
       const base = {
-        ...row, kind: v.kind, amount: value, category: v.category, note: note.value.trim() || null,
+        ...row, kind: v.kind, amount: value, currency, category: v.category, note: note.value.trim() || null,
         icon: chosenIcon || cat().icon, color: chosenColor || defaultColor(chosenIcon) || cat().color,
       };
       const out = isSub
@@ -74,21 +80,22 @@ export function editEntry(type, row = {}, defaults = {}) {
       preview,
       swatches,
       amount,
+      segmented(Object.entries(CURRENCIES), currency, c => { currency = c; }),
       h('div', { class: 'group' },
         field('Nom', nameInput),
         field('Catégorie', category),
         isSub && field('Fréquence', cycle),
-        field(isSub ? 'Premier prélèvement' : 'Date', date),
-        isSub && field('Fin (optionnel)', endDate),
+        date,
+        endDate,
         field('Note', note)),
       h('button', { class: 'primary', type: 'submit' }, isNew ? 'Ajouter' : 'Enregistrer'),
       !isNew && isSub && !(row.end_date && row.end_date < today()) && h('button', {
         class: 'secondary', type: 'button',
         onclick: () => run(() => store.save('subscriptions', { ...row, end_date: addDays(today(), -1) < row.start_date ? row.start_date : addDays(today(), -1) }), 'Abonnement arrêté'),
-      }, 'Arrêter l’abonnement (garde l’historique)'),
+      }, `Arrêter ${income ? 'ce revenu' : 'l’abonnement'} (garde l’historique)`),
       !isNew && h('button', {
         class: 'danger', type: 'button',
-        onclick: () => confirm(isSub ? 'Supprimer cet abonnement et tout son historique ?' : 'Supprimer cette opération ?')
+        onclick: () => confirm(isSub ? `Supprimer ce ${noun} et tout son historique ?`.replace('ce abonnement', 'cet abonnement') : 'Supprimer cette opération ?')
           && run(() => store.remove(`${type}s`, row.id), 'Supprimé'),
       }, 'Supprimer'));
     return form;
@@ -96,9 +103,14 @@ export function editEntry(type, row = {}, defaults = {}) {
   if (isNew && !isTouch()) amount.focus();
 }
 
+export const addSalary = (defaults = {}) => editEntry('subscription', {}, {
+  kind: 'income', category: 'Salaire', name: 'Salaire', ...(defaults.date && { start_date: defaults.date }),
+});
+
 export function addMenu(defaults = {}) {
   sheet('Ajouter', close => h('div', { class: 'group menu' },
-    [['Dépense', 'g:shopping-bag', '#FF3B30', () => editEntry('transaction', {}, { ...defaults, kind: 'expense' })],
+    [['Salaire (chaque mois)', 'g:banknote', '#34C759', () => addSalary(defaults)],
+      ['Dépense', 'g:shopping-bag', '#FF3B30', () => editEntry('transaction', {}, { ...defaults, kind: 'expense' })],
       ['Entrée d’argent', 'g:trending-up', '#34C759', () => editEntry('transaction', {}, { ...defaults, kind: 'income', category: 'Salaire' })],
       ['Abonnement', 'g:repeat', '#007AFF', () => editEntry('subscription', {}, defaults.date ? { start_date: defaults.date } : {})],
     ].map(([label, ref, color, open]) => h('button', { type: 'button', class: 'row', onclick: () => { close(); open(); } },

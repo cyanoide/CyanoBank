@@ -2,11 +2,13 @@
 import { h, money, moneyShort, signed, fmtDate, segmented } from './ui.js';
 import { icon, CATEGORIES } from './icons.js';
 import { CYCLES, iso, toDate, today, addDays, addMonth, monthRange, daysInMonth, occurrences, nextOccurrence } from './dates.js';
-import { editEntry, addMenu } from './forms.js';
+import { editEntry, addMenu, addSalary } from './forms.js';
+import { convert, known, baseCurrency } from './currency.js';
 import { state, refresh } from './state.js';
 
 const monthName = ({ y, m }) => fmtDate(new Date(y, m, 1), { month: 'long', year: 'numeric' });
-const sum = list => list.reduce((t, x) => t + Number(x.amount), 0);
+// Les totaux sont toujours convertis dans la monnaie choisie dans les réglages.
+const sum = list => list.reduce((t, x) => t + convert(x.amount, x.currency), 0);
 
 /** Opérations réelles + échéances d'abonnements d'une période. */
 export function entries(from, to) {
@@ -19,15 +21,17 @@ export function entries(from, to) {
 
 const isActive = s => nextOccurrence(s) !== null;
 const monthlyCost = subs => subs.filter(s => s.kind === 'expense' && isActive(s))
-  .reduce((t, s) => t + Number(s.amount) * CYCLES[s.cycle].perMonth, 0);
+  .reduce((t, s) => t + convert(s.amount, s.currency) * CYCLES[s.cycle].perMonth, 0);
 
 function row(e, subtitle) {
   return h('button', { type: 'button', class: 'row', onclick: () => editEntry(e.type, e.row) },
     icon(e.icon, e.color),
     h('span', { class: 'grow' },
       h('strong', {}, e.label),
-      h('small', {}, subtitle ?? [e.category, e.type === 'subscription' ? 'Abonnement' : null].filter(Boolean).join(' · '))),
-    h('span', { class: `value ${e.kind}` }, signed(e.amount, e.kind)));
+      h('small', {}, subtitle ?? [e.category, e.type === 'subscription' ? (e.kind === 'income' ? 'Récurrent' : 'Abonnement') : null].filter(Boolean).join(' · '))),
+    h('span', { class: 'amounts' },
+      h('span', { class: `value ${e.kind}` }, signed(e.amount, e.kind, known(e.currency))),
+      known(e.currency) !== baseCurrency() && h('small', {}, `≈ ${money(convert(e.amount, e.currency))}`)));
 }
 
 const group = (items, empty) => h('div', { class: 'group' }, items.length ? items : h('p', { class: 'empty' }, empty));
@@ -96,7 +100,7 @@ export function home() {
       stat('Abonnements / mois', money(monthlyCost(state.data.subscriptions)))),
     h('div', { class: 'columns' },
       h('section', {},
-        h('h2', {}, 'Prochains prélèvements'),
+        h('h2', {}, 'Prochaines échéances'),
         group(upcoming.map(e => row(e, fmtDate(toDate(e.date), { weekday: 'short', day: 'numeric', month: 'long' }))), 'Rien dans les 30 prochains jours.')),
       h('section', {},
         h('h2', {}, 'Dépenses par catégorie'),
@@ -138,7 +142,9 @@ export function calendar() {
           shown.map(e => icon(e.icon, e.color, 26)),
           subs.length > shown.length && h('em', {}, `+${subs.length - shown.length}`)),
         items.length > subs.length && h('span', { class: 'dot', title: 'Opérations ce jour' }),
-        subs.length > 0 && h('span', { class: 'day-total' }, moneyShort(sum(subs.filter(e => e.kind === 'expense')))));
+        subs.length > 0 && (subs.some(e => e.kind === 'expense')
+          ? h('span', { class: 'day-total' }, moneyShort(sum(subs.filter(e => e.kind === 'expense'))))
+          : h('span', { class: 'day-total income' }, `+${moneyShort(sum(subs))}`)));
     }),
   ];
 
@@ -194,6 +200,7 @@ export function subscriptions() {
   return [
     h('div', { class: 'stats two' }, stat('Par mois', money(perMonth)), stat('Par an', money(perMonth * 12))),
     h('button', { class: 'primary', onclick: () => editEntry('subscription') }, '+ Nouvel abonnement'),
+    h('button', { class: 'secondary', onclick: () => addSalary() }, '+ Salaire'),
     h('h2', {}, `Actifs (${active.length})`),
     group(active.map(s => row(s, `${CYCLES[s.cycle].label} · prochain le ${fmtDate(toDate(s.next))}`)), 'Ajoutez votre premier abonnement.'),
     ended.length > 0 && h('h2', {}, 'Terminés'),

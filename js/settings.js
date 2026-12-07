@@ -1,5 +1,6 @@
 // Réglages (administration) : connexion Supabase, logos, sauvegarde.
-import { h, toast, download, uid, fmtDate, isTouch } from './ui.js';
+import { h, toast, download, uid, fmtDate, isTouch, segmented, money } from './ui.js';
+import { CURRENCIES, baseCurrency, setBaseCurrency, ratesDate, convert } from './currency.js';
 import { icon, iconBank } from './icons.js';
 import { today } from './dates.js';
 import * as store from './store.js';
@@ -132,18 +133,35 @@ function backup() {
     }, 'Exporter la sauvegarde (JSON)'),
     h('button', {
       class: 'secondary',
-      onclick: () => download('cyanobank-operations.csv', '﻿' + [['Date', 'Type', 'Nom', 'Catégorie', 'Montant', 'Note'],
+      onclick: () => download('cyanobank-operations.csv', '﻿' + [['Date', 'Type', 'Nom', 'Catégorie', 'Montant', 'Devise', 'Note'],
         ...[...state.data.transactions].sort((a, b) => a.date.localeCompare(b.date))
-          .map(t => [fmtDate(new Date(`${t.date}T00:00`), { dateStyle: 'short' }), t.kind === 'income' ? 'Entrée' : 'Dépense', t.title, t.category, String(t.amount).replace('.', ','), t.note])]
+          .map(t => [fmtDate(new Date(`${t.date}T00:00`), { dateStyle: 'short' }), t.kind === 'income' ? 'Entrée' : 'Dépense', t.title, t.category, String(t.amount).replace('.', ','), t.currency || 'EUR', t.note])]
         .map(r => r.map(csvCell).join(';')).join('\r\n'), 'text/csv'),
     }, 'Exporter les opérations (CSV)'),
     h('button', { class: 'secondary', onclick: () => input.click() }, 'Importer une sauvegarde'));
+}
+
+function currency() {
+  const date = ratesDate();
+  return h('div', { class: 'card' },
+    h('p', {}, 'Les totaux et le solde sont convertis dans cette monnaie.'),
+    segmented(Object.entries(CURRENCIES), baseCurrency(), code => guard(async () => {
+      setBaseCurrency(code);
+      if (!state.user) return;
+      const { error } = await store.client().auth.updateUser({ data: { cyanobank_currency: code } });
+      if (error) throw error;
+    })),
+    h('small', { class: 'hint' }, date
+      ? `1 € = ${money(convert(1, 'EUR', 'USD'), 'USD')} = ${money(convert(1, 'EUR', 'CNY'), 'CNY')} (BCE, ${fmtDate(new Date(`${date}T00:00`))})`
+      : 'Taux du jour indisponibles : conversions approximatives.'));
 }
 
 export function settings() {
   return [
     h('h2', {}, 'Compte'),
     account(),
+    h('h2', {}, 'Monnaie du solde'),
+    currency(),
     h('h2', {}, 'Mes logos'),
     logos(),
     h('h2', {}, 'Banque d’icônes'),

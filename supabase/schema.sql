@@ -40,6 +40,10 @@ create table if not exists public.cyanobank_icons (
   created_at timestamptz not null default now()
 );
 
+-- Devise de chaque ligne (les lignes existantes sont en euros).
+alter table public.cyanobank_transactions add column if not exists currency text not null default 'EUR' check (currency in ('EUR', 'USD', 'CNY'));
+alter table public.cyanobank_subscriptions add column if not exists currency text not null default 'EUR' check (currency in ('EUR', 'USD', 'CNY'));
+
 do $$
 declare t text;
 begin

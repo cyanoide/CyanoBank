@@ -1,4 +1,6 @@
 // Petits utilitaires DOM. Tout le texte passe par textContent : pas d'injection HTML.
+import { baseCurrency } from './currency.js';
+
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -13,11 +15,17 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
-const eur = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
-const eur0 = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-export const money = n => eur.format(n);
-export const moneyShort = n => eur0.format(n);
-export const signed = (n, kind) => (kind === 'income' ? '+' : '−') + eur.format(n);
+const formats = new Map();
+const format = (n, currency, short) => {
+  const key = `${currency}${short ? 0 : ''}`;
+  if (!formats.has(key)) formats.set(key, new Intl.NumberFormat('fr-FR', {
+    style: 'currency', currency, currencyDisplay: 'narrowSymbol', ...(short && { maximumFractionDigits: 0, minimumFractionDigits: 0 }),
+  }));
+  return formats.get(key).format(n);
+};
+export const money = (n, currency = baseCurrency()) => format(n, currency);
+export const moneyShort = (n, currency = baseCurrency()) => format(n, currency, true);
+export const signed = (n, kind, currency) => (kind === 'income' ? '+' : '−') + money(n, currency);
 export const fmtDate = (date, opts = { day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat('fr-FR', opts).format(date);
 
 export const isTouch = () => matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
