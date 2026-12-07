@@ -4,7 +4,8 @@ Suivi des dépenses, des entrées d’argent et des abonnements, avec vue calend
 
 - Usage personnel, avec un projet Supabase (`js/config.js`).
 - Sans connexion, les données restent dans le navigateur ; une fois connecté, Réglages permet de les envoyer vers Supabase.
-- Banque d’icônes (marques et pictogrammes) et import de logos dans Réglages.
+- Pensé pour l’iPhone (« Ajouter à l’écran d’accueil »).
+- Banque d’icônes (marques, recherche App Store, pictogrammes) et import de logos dans Réglages.
 - Montants en euros.
 
 ## Lancer en local

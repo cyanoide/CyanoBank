@@ -28,7 +28,7 @@ function render() {
 
   document.title = `${title} · CyanoBank`;
   document.getElementById('nav').replaceChildren(
-    h('div', { class: 'brand' }, h('img', { src: 'icon.svg', alt: '' }), 'CyanoBank'),
+    h('div', { class: 'brand' }, h('img', { src: 'icon.png', alt: '' }), 'CyanoBank'),
     ...Object.entries(VIEWS).map(([key, [label, name]]) =>
       h('a', { href: `#${key}`, class: key === id ? 'on' : '', 'aria-current': key === id ? 'page' : null }, glyph(name), h('span', {}, label))));
 
@@ -44,6 +44,10 @@ function render() {
 
 document.getElementById('add').addEventListener('click', () => addMenu());
 window.addEventListener('hashchange', render);
+// Retour dans l'app (iPhone) : resynchroniser, sans effacer une saisie en cours.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !document.querySelector('dialog[open]') && current() !== 'reglages') reload();
+});
 onRender(render);
 render();
 reload();

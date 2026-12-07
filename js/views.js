@@ -32,8 +32,21 @@ function row(e, subtitle) {
 
 const group = (items, empty) => h('div', { class: 'group' }, items.length ? items : h('p', { class: 'empty' }, empty));
 
+const go = n => { state.month = addMonth(state.month, n); state.day = null; refresh(); };
+
+/** Balayage horizontal : mois suivant / précédent. */
+function swipeMonths(el) {
+  let x = null, y = 0;
+  el.addEventListener('touchstart', e => { x = e.touches.length === 1 ? e.touches[0].clientX : null; y = e.touches[0].clientY; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (x === null) return;
+    const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) go(dx < 0 ? 1 : -1);
+  });
+  return el;
+}
+
 function monthNav() {
-  const go = n => { state.month = addMonth(state.month, n); state.day = null; refresh(); };
   return h('div', { class: 'month-nav' },
     h('button', { class: 'round', onclick: () => go(-1), 'aria-label': 'Mois précédent' }, '‹'),
     h('button', {
@@ -135,7 +148,7 @@ export function calendar() {
     monthNav(),
     h('p', { class: 'caption' }, `Abonnements prélevés ce mois : ${money(subsTotal)}`),
     h('div', { class: 'calendar-layout' },
-      h('div', { class: 'card calendar' }, cells),
+      swipeMonths(h('div', { class: 'card calendar' }, cells)),
       h('section', {},
         h('h2', {}, fmtDate(toDate(selected), { weekday: 'long', day: 'numeric', month: 'long' })),
         group(dayItems.map(e => row(e)), 'Rien ce jour-là.'),

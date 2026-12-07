@@ -1,5 +1,5 @@
 // Réglages (administration) : connexion Supabase, logos, sauvegarde.
-import { h, toast, download, uid, fmtDate } from './ui.js';
+import { h, toast, download, uid, fmtDate, isTouch } from './ui.js';
 import { icon, iconBank } from './icons.js';
 import { today } from './dates.js';
 import * as store from './store.js';
@@ -92,7 +92,9 @@ function logos() {
     ondragover: e => { e.preventDefault(); drop.classList.add('over'); },
     ondragleave: () => drop.classList.remove('over'),
     ondrop: e => { e.preventDefault(); drop.classList.remove('over'); guard(() => addLogos(e.dataTransfer.files)); },
-  }, h('strong', {}, 'Glissez vos logos ici'), h('small', {}, 'ou cliquez pour choisir des fichiers (PNG, JPG, SVG, WebP)'));
+  }, ...(isTouch()
+    ? [h('strong', {}, 'Ajouter un logo'), h('small', {}, 'depuis vos photos ou fichiers')]
+    : [h('strong', {}, 'Glissez vos logos ici'), h('small', {}, 'ou cliquez pour choisir des fichiers (PNG, JPG, SVG, WebP)')]));
 
   return h('div', { class: 'card' }, input, drop,
     state.data.icons.length > 0 && h('div', { class: 'icon-grid' }, state.data.icons.map(i => h('button', {

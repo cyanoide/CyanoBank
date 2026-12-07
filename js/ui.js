@@ -20,6 +20,8 @@ export const moneyShort = n => eur0.format(n);
 export const signed = (n, kind) => (kind === 'income' ? '+' : '−') + eur.format(n);
 export const fmtDate = (date, opts = { day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat('fr-FR', opts).format(date);
 
+export const isTouch = () => matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
+
 export const uid = () => crypto.randomUUID?.() ??
   ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
 
@@ -37,7 +39,7 @@ export function toast(message) {
 
 /** Feuille iOS (bas d'écran sur mobile, centrée sur PC). Renvoie close(). */
 export function sheet(title, body) {
-  const dialog = h('dialog', { class: 'sheet' });
+  const dialog = h('dialog', { class: 'sheet', tabIndex: -1, autofocus: true });
   const close = () => dialog.close();
   dialog.append(
     h('header', { class: 'sheet-head' },
@@ -68,7 +70,13 @@ export function segmented(options, value, onChange) {
   return el;
 }
 
-export function download(name, text, type) {
+export async function download(name, text, type) {
+  // Sur iPhone (surtout depuis l'écran d'accueil), la feuille de partage est le seul export fiable.
+  const file = new File([text], name, { type });
+  if (isTouch() && navigator.canShare?.({ files: [file] })) {
+    try { return await navigator.share({ files: [file] }); }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
   const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);

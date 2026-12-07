@@ -68,7 +68,8 @@ h3 { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: upp
 .group { overflow: hidden; }
 .row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 14px; min-height: 58px; }
 .row + .row { border-top: .5px solid var(--line); }
-button.row:hover { background: var(--fill); }
+@media (hover: hover) { button.row:hover { background: var(--fill); } }
+button.row:active { background: var(--fill); }
 .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .grow strong { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grow small { color: var(--muted); font-size: 13px; }
@@ -154,7 +155,7 @@ input:not([type="checkbox"]), select, textarea { width: 100%; border: 0; border-
 .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px 6px; }
 .icon-grid button { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
 .icon-grid small { font-size: 11px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bank { max-height: 52vh; overflow-y: auto; padding-bottom: 4px; }
+.bank { height: 52vh; height: 52dvh; overflow-y: auto; padding-bottom: 4px; }
 .bank h3:first-child { margin-top: 4px; }
 .drop { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; padding: 30px 16px; border: 2px dashed var(--line); border-radius: 14px; margin-bottom: 12px; }
 .drop small { color: var(--muted); }
@@ -166,6 +167,7 @@ input:not([type="checkbox"]), select, textarea { width: 100%; border: 0; border-
   width: 100%; max-width: 100%; max-height: 92dvh; margin: auto auto 0; border: 0; padding: 0;
   border-radius: 22px 22px 0 0; background: var(--bg); color: var(--text); overflow: auto;
 }
+.sheet:focus, .sheet:focus-visible { outline: none; }
 .sheet::backdrop { background: rgba(0, 0, 0, .35); }
 @media (min-width: 600px) { .sheet { width: 480px; margin: auto; border-radius: 22px; } }
 .sheet-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: var(--bg); }
@@ -187,3 +189,25 @@ input:not([type="checkbox"]), select, textarea { width: 100%; border: 0; border-
   font-size: 14px; font-weight: 500; max-width: 90vw; text-align: center; visibility: hidden; transition: transform .25s, visibility .25s;
 }
 #toast.show { transform: translate(-50%, 0); visibility: visible; }
+
+/* iPhone */
+html { -webkit-text-size-adjust: 100%; }
+html:has(dialog[open]) { overflow: hidden; }
+button, a, label { touch-action: manipulation; }
+button, #nav, .month-nav, .calendar { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.primary:active, .secondary:active, .round:active, .day:active, #add:active, .icon-grid button:active { transform: scale(.95); opacity: .8; }
+.calendar { touch-action: pan-y; }
+.sheet, .bank { overscroll-behavior: contain; }
+input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 38px; }
+input::-webkit-date-and-time-value { text-align: right; margin: 0; }
+.swatches { display: grid; grid-template-columns: repeat(7, 30px); gap: 12px; }
+.swatches button { width: 30px; height: 30px; }
+.sheet input.amount:focus-visible { outline: none; }
+.field input[type="date"] { display: flex; justify-content: flex-end; }
+.field input[type="date"]::-webkit-date-and-time-value { flex: 1; text-align: right; }
+@media (max-width: 599px) {
+  .round { width: 40px; height: 40px; }
+  .segmented button { padding: 8px 4px; }
+  .sheet .segmented button { font-size: 12px; }
+  .icon-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

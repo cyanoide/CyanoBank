@@ -1,5 +1,5 @@
 // Formulaires d'ajout et d'édition (dépense, entrée, abonnement).
-import { h, sheet, segmented, toast } from './ui.js';
+import { h, sheet, segmented, toast, isTouch } from './ui.js';
 import { icon, pickIcon, CATEGORIES, COLORS, defaultColor } from './icons.js';
 import { CYCLES, today, addDays } from './dates.js';
 import * as store from './store.js';
@@ -28,7 +28,7 @@ export function editEntry(type, row = {}, defaults = {}) {
   preview.onclick = () => pickIcon(chosenColor || cat().color, (ref, color, name) => {
     chosenIcon = ref;
     chosenColor = color || chosenColor;
-    if (!nameInput.value && /^[bt]:/.test(ref)) nameInput.value = name;
+    if (!nameInput.value && /^[btu]:/.test(ref)) nameInput.value = name;
     drawPreview();
   });
   drawPreview();
@@ -93,7 +93,7 @@ export function editEntry(type, row = {}, defaults = {}) {
       }, 'Supprimer'));
     return form;
   });
-  if (isNew) amount.focus();
+  if (isNew && !isTouch()) amount.focus();
 }
 
 export function addMenu(defaults = {}) {

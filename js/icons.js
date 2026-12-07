@@ -1,5 +1,6 @@
 // Banque d'icônes façon iOS.
-// Référence stockée : "g:nom" (pictogramme), "b:slug" (marque), "t:TXT" (monogramme), "c:id" (logo importé).
+// Référence stockée : "g:nom" (pictogramme), "b:slug" (marque), "t:TXT" (monogramme), "c:id" (logo importé),
+// "u:url" (icône d'application de l'App Store).
 import { h, sheet, segmented } from './ui.js';
 
 const GLYPH_CDN = 'https://cdn.jsdelivr.net/npm/lucide-static@0.460.0/icons/';
@@ -35,6 +36,22 @@ export const CATEGORIES = [
   ['Ventes', 'g:package', '#00C7BE'], ['Autre', 'g:tag', '#8E8E93'],
 ].map(([name, icon, color]) => ({ name, icon, color }));
 
+const STORE = 'u:https://is1-ssl.mzstatic.com/image/thumb/';
+const APPS = [
+  ['TunnelBear VPN', `${STORE}Purple221/v4/1e/75/97/1e75974c-1f97-8f57-d219-2a24af3421d4/app-icon-regular-0-0-1x_U007emarketing-0-8-0-85-220.png/256x256bb.jpg`],
+  ['China Telecom 中国电信', `${STORE}Purple211/v4/c4/96/6f/c4966fee-d805-077e-db34-947d34b1487f/AppIcon-0-0-1x_U007ephone-0-1-0-sRGB-85-220.png/256x256bb.jpg`],
+].map(([name, ref]) => ({ ref, name }));
+const isStoreUrl = url => /^https:\/\/[a-z0-9-]+\.mzstatic\.com\/[\w\/.~%-]+$/i.test(url);
+
+async function searchStore(term) {
+  const country = /[\u3400-\u9fff]/.test(term) ? 'cn' : 'fr';
+  const res = await fetch(`https://itunes.apple.com/search?entity=software&limit=24&country=${country}&term=${encodeURIComponent(term)}`);
+  if (!res.ok) throw new Error(res.status);
+  return (await res.json()).results
+    .map(r => ({ name: r.trackName.split(/\s*[:|\-–—（(]\s*/)[0] || r.trackName, ref: `u:${String(r.artworkUrl512).replace('512x512', '256x256')}` }))
+    .filter(i => isStoreUrl(i.ref.slice(2)));
+}
+
 const brandColor = new Map([...BRANDS.flatMap(([, l]) => l), ...MONOGRAMS].map(b => [b.ref, b.color]));
 export const defaultColor = ref => brandColor.get(ref) || null;
 
@@ -54,6 +71,9 @@ export function icon(ref, color, size = 40) {
   if (type === 'c' && custom.has(value)) {
     box.classList.add('photo');
     box.append(h('img', { src: custom.get(value).data, alt: custom.get(value).name }));
+  } else if (type === 'u' && isStoreUrl(value)) {
+    box.classList.add('photo');
+    box.append(h('img', { src: value, alt: '', loading: 'lazy' }));
   } else if ((type === 'g' || type === 'b') && /^[a-z0-9-]+$/.test(value)) {
     const url = `url("${type === 'g' ? GLYPH_CDN : BRAND_CDN}${value}.svg")`;
     box.append(h('i', { style: `mask-image:${url};-webkit-mask-image:${url}` }));
@@ -66,27 +86,45 @@ export function icon(ref, color, size = 40) {
 /** Grille de la banque, filtrable. */
 export function iconBank({ onPick, color }) {
   const grid = h('div', { class: 'bank' });
-  let tab = 'brands', query = '';
+  let tab = 'brands', query = '', timer, ticket = 0;
   const section = (title, items) => items.length ? [
     h('h3', {}, title),
     h('div', { class: 'icon-grid' }, items.map(i => h('button', {
       type: 'button', title: i.name, onclick: () => onPick?.(i.ref, i.color || color || null, i.name),
-    }, icon(i.ref, i.color || color || '#007AFF', 48), h('small', {}, i.name)))),
+    }, icon(i.ref, i.color || color || '#007AFF', 52), h('small', {}, i.name)))),
   ] : [];
+  const show = (content, empty) => grid.replaceChildren(...(content.length ? content : [h('p', { class: 'empty' }, empty)]));
+
+  const store = () => {
+    const term = query.trim(), mine = ++ticket;
+    clearTimeout(timer);
+    if (term.length < 2) return show([], 'Tapez le nom d’une app ou d’un service : son icône iOS apparaît ici.');
+    show([], 'Recherche…');
+    timer = setTimeout(async () => {
+      try {
+        const results = await searchStore(term);
+        if (mine === ticket && tab === 'store') show(section('App Store', results), 'Aucun résultat.');
+      } catch {
+        if (mine === ticket && tab === 'store') show([], 'App Store injoignable, réessayez.');
+      }
+    }, 350);
+  };
+
   const draw = () => {
+    if (tab === 'store') return store();
+    ticket++;
     const q = query.trim().toLowerCase();
-    const match = i => !q || i.name.toLowerCase().includes(q) || i.ref.includes(q);
+    const match = i => !q || i.name.toLowerCase().includes(q) || (!i.ref.startsWith('u:') && i.ref.includes(q));
     const mine = [...custom.values()].map(i => ({ ref: `c:${i.id}`, name: i.name }));
     const content = tab === 'mine' ? section('Mes logos', mine.filter(match))
       : tab === 'glyphs' ? section('Pictogrammes', GLYPHS.filter(match))
-      : [...BRANDS.flatMap(([g, l]) => section(g, l.filter(match))), ...section('Autres marques', MONOGRAMS.filter(match))];
-    grid.replaceChildren(...(content.length ? content : [h('p', { class: 'empty' },
-      tab === 'mine' ? 'Aucun logo importé. Ajoutez-en dans Réglages.' : 'Aucun résultat.')]));
+      : [...section('VPN & télécom', APPS.filter(match)), ...BRANDS.flatMap(([g, l]) => section(g, l.filter(match))), ...section('Autres marques', MONOGRAMS.filter(match))];
+    show(content, tab === 'mine' ? 'Aucun logo importé. Ajoutez-en dans Réglages.' : 'Aucun résultat : essayez l’onglet App Store.');
   };
   draw();
   return h('div', {},
-    segmented([['brands', 'Marques'], ['glyphs', 'Pictogrammes'], ['mine', 'Mes logos']], tab, v => { tab = v; draw(); }),
-    h('input', { type: 'search', placeholder: 'Rechercher une icône…', oninput: e => { query = e.target.value; draw(); } }),
+    segmented([['brands', 'Marques'], ['store', 'App Store'], ['glyphs', 'Pictos'], ['mine', 'Mes logos']], tab, v => { tab = v; draw(); }),
+    h('input', { type: 'search', placeholder: 'Rechercher une icône…', enterKeyHint: 'search', oninput: e => { query = e.target.value; draw(); } }),
     grid);
 }
 
