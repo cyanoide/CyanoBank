@@ -132,17 +132,16 @@ input:not([type="checkbox"]), select, textarea { width: 100%; border: 0; border-
 .day.selected { box-shadow: inset 0 0 0 2px var(--blue); }
 .num { font-size: 13px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; }
 .today .num { background: #ff3b30; color: #fff; font-weight: 700; }
-/* Icônes empilées : trois tiennent toujours dans une case */
-.day-icons { display: flex; justify-content: center; align-items: center; max-width: 100%; }
-.day-icons > .app-icon { box-shadow: 0 0 0 1.5px var(--card); }
-.day-icons > .app-icon + .app-icon { margin-left: -8px; }
-.day-icons em { font-size: 11px; font-style: normal; color: var(--muted); margin-left: 2px; }
+/* Grille 2 × 2 : les icônes ne se chevauchent jamais */
+.day-icons { --cell: 24px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; width: calc(2 * var(--cell) + 2px); max-width: 100%; }
+.day-icons > .app-icon { --s: var(--cell) !important; }
+.day-icons em { width: var(--cell); height: var(--cell); display: grid; place-items: center; font-size: 10px; font-style: normal; font-weight: 600; color: var(--muted); }
 .day-total.income { color: var(--green); }
 .day-total { font-size: 11px; color: var(--muted); margin-top: auto; font-variant-numeric: tabular-nums; }
 .dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
 @media (max-width: 599px) {
-  .day { min-height: 66px; }
-  .day-icons .app-icon { --s: 19px !important; }
+  .day { min-height: 70px; }
+  .day-icons { --cell: min(17px, 4.35vw); }
   .day-total { display: none; }
   .dot { top: 4px; right: 4px; width: 5px; height: 5px; }
 }

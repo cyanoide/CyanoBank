@@ -130,7 +130,7 @@ export function calendar() {
       const items = byDay.get(date) || [];
       // Les abonnements d'abord : c'est le sujet de cette vue.
       const subs = items.filter(e => e.type === 'subscription');
-      const shown = subs.slice(0, subs.length > 3 ? 2 : 3);
+      const shown = subs.slice(0, subs.length > 4 ? 3 : 4);
       return h('button', {
         type: 'button',
         class: ['day', date === now && 'today', date === selected && 'selected'].filter(Boolean).join(' '),
@@ -139,7 +139,7 @@ export function calendar() {
       },
         h('span', { class: 'num' }, i + 1),
         h('span', { class: 'day-icons' },
-          shown.map(e => icon(e.icon, e.color, 26)),
+          shown.map(e => icon(e.icon, e.color, 24)),
           subs.length > shown.length && h('em', {}, `+${subs.length - shown.length}`)),
         items.length > subs.length && h('span', { class: 'dot', title: 'Opérations ce jour' }),
         subs.length > 0 && (subs.some(e => e.kind === 'expense')
