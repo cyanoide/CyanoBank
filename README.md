@@ -23,3 +23,13 @@ Exécuter `supabase/schema.sql` sur le projet (tables `cyanobank_*`, protégées
 ```bash
 node --test tests/*.test.mjs
 ```
+
+## En ligne
+
+https://cyanoide.github.io/CyanoBank/
+
+GitHub Pages publie la branche `gh-pages`. Pour mettre le site à jour :
+
+```bash
+git push origin main main:gh-pages
+```
