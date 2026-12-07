@@ -1,0 +1,75 @@
+// Petits utilitaires DOM. Tout le texte passe par textContent : pas d'injection HTML.
+export function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k in el && k !== 'list' && k !== 'form') el[k] = v;
+    else el.setAttribute(k, v);
+  }
+  el.append(...children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
+  return el;
+}
+
+const eur = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+const eur0 = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+export const money = n => eur.format(n);
+export const moneyShort = n => eur0.format(n);
+export const signed = (n, kind) => (kind === 'income' ? '+' : '−') + eur.format(n);
+export const fmtDate = (date, opts = { day: 'numeric', month: 'short' }) => new Intl.DateTimeFormat('fr-FR', opts).format(date);
+
+export const uid = () => crypto.randomUUID?.() ??
+  ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
+
+let toastTimer;
+export function toast(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  // Un <dialog> ouvert recouvre la page : le message doit vivre dedans pour rester visible.
+  const dialog = [...document.querySelectorAll('dialog[open]')].pop();
+  (dialog || document.body).append(el);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+/** Feuille iOS (bas d'écran sur mobile, centrée sur PC). Renvoie close(). */
+export function sheet(title, body) {
+  const dialog = h('dialog', { class: 'sheet' });
+  const close = () => dialog.close();
+  dialog.append(
+    h('header', { class: 'sheet-head' },
+      h('h2', {}, title),
+      h('button', { class: 'round', type: 'button', onclick: close, 'aria-label': 'Fermer' }, '✕')),
+    h('div', { class: 'sheet-body' }, body(close)));
+  dialog.addEventListener('close', () => {
+    const t = document.getElementById('toast');
+    if (dialog.contains(t)) document.body.append(t);
+    dialog.remove();
+  });
+  dialog.addEventListener('click', e => { if (e.target === dialog) close(); });
+  document.body.append(dialog);
+  dialog.showModal();
+  return close;
+}
+
+export function segmented(options, value, onChange) {
+  const el = h('div', { class: 'segmented', role: 'group' });
+  el.append(...options.map(([val, label]) => h('button', {
+    type: 'button',
+    class: val === value ? 'on' : '',
+    onclick: e => {
+      for (const b of el.children) b.classList.toggle('on', b === e.currentTarget);
+      onChange(val);
+    },
+  }, label)));
+  return el;
+}
+
+export function download(name, text, type) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
