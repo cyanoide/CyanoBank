@@ -40,6 +40,7 @@ const STORE = 'u:https://is1-ssl.mzstatic.com/image/thumb/';
 const APPS = [
   ['TunnelBear VPN', `${STORE}Purple221/v4/1e/75/97/1e75974c-1f97-8f57-d219-2a24af3421d4/app-icon-regular-0-0-1x_U007emarketing-0-8-0-85-220.png/256x256bb.jpg`],
   ['China Telecom 中国电信', `${STORE}Purple211/v4/c4/96/6f/c4966fee-d805-077e-db34-947d34b1487f/AppIcon-0-0-1x_U007ephone-0-1-0-sRGB-85-220.png/256x256bb.jpg`],
+  ['China Unicom 中国联通', `${STORE}Purple221/v4/e4/35/9c/e4359c01-dc63-4772-4134-443103cbdb21/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/256x256bb.jpg`],
 ].map(([name, ref]) => ({ ref, name }));
 const isStoreUrl = url => /^https:\/\/[a-z0-9-]+\.mzstatic\.com\/[\w\/.~%-]+$/i.test(url);
 
